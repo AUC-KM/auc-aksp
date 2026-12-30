@@ -1,0 +1,16 @@
+# AKSP on the server: the public address. Used by deploy/deploy.sh on top of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.server.yml up -d
+# The server's own nginx handles HTTPS and passes visitors to the gateway on 127.0.0.1:4000.
+services:
+  dspace:
+    environment: &address
+      dspace__P__server__P__url: https://akb.au.int/server
+      dspace__P__ui__P__url: https://akb.au.int
+  jobs:
+    environment: *address
+  ui:
+    environment:
+      DSPACE_UI_BASEURL: https://akb.au.int
+      DSPACE_REST_SSL: "true"
+      DSPACE_REST_HOST: akb.au.int
+      DSPACE_REST_PORT: "443"

@@ -1,0 +1,8 @@
+#!/bin/bash
+# Server copy: /usr/local/sbin/aksp-deploy, put there by deploy/setup.sh. Runs deploy/deploy.sh of the pushed version.
+set -uo pipefail
+[ "$(id -u)" = 0 ] || { echo "Run it with sudo."; exit 1; }
+. /etc/aksp-deploy.conf || exit 1
+f=$(mktemp) && trap 'rm -f "$f"' EXIT
+git -c safe.directory="$SRC" -C "$SRC" show deployment-staged:deploy/deploy.sh > "$f" || { echo "Push the branch deployment-staged to the server first."; exit 1; }
+SRC=$SRC APP=$APP STATE=$STATE bash "$f" "$@"

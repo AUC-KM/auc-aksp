@@ -1,0 +1,13 @@
+#!/bin/bash
+# Server copy: hooks/post-receive in the repository on the server, put there by deploy/setup.sh.
+# git runs it when a push arrives. Only the branch deployment-staged goes live.
+while read -r _ new ref; do
+  if [ "$ref" != refs/heads/deployment-staged ]; then
+    echo "${ref#refs/heads/} was received, but only deployment-staged goes live."
+  elif [ -n "${new//0/}" ]; then
+    if sudo -n /usr/local/sbin/aksp-deploy --quiet; then
+      echo "DEPLOY STARTED. You can close this window. The site stays up while it builds."
+      echo "To watch it, on the server: sudo aksp-deploy log"
+    else echo "The code arrived, but the deploy did not start. On the server: sudo aksp-deploy"; fi
+  fi
+done
