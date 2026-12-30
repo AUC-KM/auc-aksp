@@ -99,7 +99,24 @@ edit('src/app/item-page/simple/item-types/untyped-item/untyped-item.component.ht
     <ds-item-page-uri-field [item]="object"
       [fields]="['dc.identifier.uri']"`],
 ]);
-// No cover: thumbnails carry the record's type so the stylesheet can show a matching icon
+// No cover: records show a plain card with their source, title and year (src/app/aksp/cover.component.ts)
+edit('src/app/thumbnail/thumbnail.component.ts', [
+  ["import { ThemedLoadingComponent }", "import { DSpaceObject } from '@dspace/core/shared/dspace-object.model';\n\nimport { CoverComponent } from '../aksp/cover.component';\nimport { ThemedLoadingComponent }"],
+  ['  imports: [\n    SafeUrlPipe,', '  imports: [\n    CoverComponent,\n    SafeUrlPipe,'],
+  ['  @Input() defaultImage? = null;', '  @Input() defaultImage? = null;\n\n  /** The record, for its plain cover when it has no thumbnail */\n  @Input() akspItem?: DSpaceObject;'],
+]);
+edit('src/themes/custom/app/thumbnail/thumbnail.component.ts', [   // DSpace's sample theme uses the same template
+  ['import { SafeUrlPipe }', "import { CoverComponent } from '../../../../app/aksp/cover.component';\nimport { SafeUrlPipe }"],
+  ['  imports: [', '  imports: [\n    CoverComponent,'],
+]);
+edit('src/app/thumbnail/themed-thumbnail.component.ts', [
+  ["import { ThemedComponent }", "import { DSpaceObject } from '@dspace/core/shared/dspace-object.model';\n\nimport { ThemedComponent }"],
+  ['  @Input() alt?: string;', '  @Input() akspItem?: DSpaceObject;\n\n  @Input() alt?: string;'],
+  ["    'defaultImage',", "    'defaultImage',\n    'akspItem',"],
+]);
+edit('src/app/thumbnail/thumbnail.component.html', [
+  ['  @if (src() === null && isLoading() === false) {', '  @if (src() === null && isLoading() === false && akspItem) {\n    <ds-aksp-cover [item]="akspItem"></ds-aksp-cover>\n  }\n  @if (src() === null && isLoading() === false && !akspItem) {'],
+]);
 for (const [f, v, n] of [
   ['src/app/shared/object-list/search-result-list-element/item-search-result/item-types/item/item-search-result-list-element.component.html', 'dso', 2],
   ['src/app/shared/object-grid/search-result-grid-element/item-search-result/item/item-search-result-grid-element.component.html', 'dso', 2],
@@ -108,7 +125,7 @@ for (const [f, v, n] of [
   const a = `<ds-thumbnail [thumbnail]="${v}?.thumbnail | async"`;
   const t = fs.readFileSync(f, 'utf8');
   if (t.split(a).length !== n + 1) throw new Error(`${f}: expected ${n} of: ${a}`);
-  fs.writeFileSync(f, t.split(a).join(`<ds-thumbnail [attr.data-type]="${v}?.firstMetadataValue('dc.type')" [thumbnail]="${v}?.thumbnail | async"`));
+  fs.writeFileSync(f, t.split(a).join(`<ds-thumbnail [akspItem]="${v}" [thumbnail]="${v}?.thumbnail | async"`));
 }
 // Language switch: show the current language by name, not only a globe, so readers find it
 edit('src/app/shared/lang-switch/lang-switch.component.html', [
