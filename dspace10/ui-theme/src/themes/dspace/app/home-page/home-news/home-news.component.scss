@@ -22,7 +22,7 @@
   &::before, &::after { content: ''; width: 2.5rem; height: 2px; background: #000; }
 }
 
-.au-hero__subtitle { color: #000; font-size: 1.125rem; margin-bottom: 2rem; }
+.au-hero__subtitle { max-width: 820px; margin: 0 auto 2rem; color: #000; font-size: 1.125rem; }
 
 .au-hero ::ng-deep ds-search-form {
   display: block;

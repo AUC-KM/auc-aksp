@@ -56,7 +56,7 @@ edit('src/app/shared/starts-with/text/starts-with-text.component.ts', [
     "export class StartsWithTextComponent extends StartsWithAbstractComponent {\n\n  letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');"],
 ]);
 edit('src/app/info/info-routes.ts', [
-  ["import { AccessibilitySettingsComponent }", "import { AboutComponent, ContributorsComponent, FaqComponent } from '../aksp/about.component';\nimport { SubjectsComponent } from '../aksp/subjects.component';\nimport { AccessibilitySettingsComponent }"],
+  ["import { AccessibilitySettingsComponent }", "import { AboutComponent, ContributorsComponent, DisclaimerComponent, FaqComponent } from '../aksp/about.component';\nimport { SubjectsComponent } from '../aksp/subjects.component';\nimport { AccessibilitySettingsComponent }"],
   ['export const ROUTES: Routes = [', `export const ROUTES: Routes = [
   {
     path: 'about',
@@ -75,6 +75,12 @@ edit('src/app/info/info-routes.ts', [
     component: FaqComponent,
     resolve: { breadcrumb: i18nBreadcrumbResolver },
     data: { title: 'faq.title', breadcrumbKey: 'faq' },
+  },
+  {
+    path: 'disclaimer',
+    component: DisclaimerComponent,
+    resolve: { breadcrumb: i18nBreadcrumbResolver },
+    data: { title: 'disclaimer.title', breadcrumbKey: 'disclaimer' },
   },
   {
     path: 'subjects',
@@ -125,11 +131,12 @@ edit('src/app/item-page/field-components/metadata-values/metadata-values.compone
 // Texts: AKSP's own words in each language offered (see texts.js and config.yml)
 const languages = require('./texts.js');
 const dspaceGaps = require('./texts-dspace.js'); // DSpace's own texts it left in English
-const pages = require('./texts-pages.js');    // About, Contributors and FAQ pages
+const pages = require('./texts-pages.js');    // Contributors page, menu and subject guide
+const info = require('./texts-info.js');      // About, FAQ and Disclaimer pages
 const subjects = require('./texts-subjects.js'); // subject names in each language
 const files = { en: 'en', fr: 'fr', pt: 'pt-PT', es: 'es', ar: 'ar' };
 for (const [lang, ours] of Object.entries(languages)) {
-  const texts = { ...(dspaceGaps[lang] || {}), ...ours, ...(pages[lang] || {}), ...(subjects[lang] || {}) };
+  const texts = { ...(dspaceGaps[lang] || {}), ...ours, ...(pages[lang] || {}), ...(info[lang] || {}), ...(subjects[lang] || {}) };
   const f = `src/assets/i18n/${files[lang]}.json5`;
   let t = fs.readFileSync(f, 'utf8');
   for (const [k, v] of Object.entries(texts)) {
