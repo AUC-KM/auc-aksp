@@ -115,6 +115,21 @@ edit('src/app/shared/lang-switch/lang-switch.component.html', [
   ['<i class="fas fa-globe-asia fa-lg fa-fw"></i>',
     '<i class="fas fa-language fa-fw" aria-hidden="true"></i><span class="aksp-lang-name">{{ currentLangLabel() }}</span>'],
 ]);
+// First visit: English, whatever the browser's language. A language the reader picks is kept in a cookie, as before.
+edit('src/app/core/locale/locale.service.ts', [
+  [`      // Attempt to get the browser language from the user
+      return this.getLanguageCodeList()
+        .pipe(
+          map(browserLangs => {
+            return browserLangs
+              .map(browserLang => browserLang.split(';')[0])
+              .find(browserLang =>
+                this.translate.getLangs().some(userLang => userLang.toLowerCase() === browserLang.toLowerCase()),
+              ) || this.appConfig.fallbackLanguage;
+          }),
+        );`,
+  '      return of(this.appConfig.fallbackLanguage);'],
+]);
 // Arabic reads right to left: DSpace sets the page language but not its direction
 {
   const f = 'src/app/core/locale/locale.service.ts';
