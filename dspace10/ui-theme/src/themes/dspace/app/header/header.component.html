@@ -1,7 +1,8 @@
 <header id="main-site-header">
   <div class="au-top" id="main-site-header-container">
-    <a class="au-logo" routerLink="/home" [attr.aria-label]="'home.title' | translate" tabindex="0">
+    <a class="au-logo" routerLink="/home" [attr.aria-label]="('aksp.header.km' | translate) + ', ' + ('home.title' | translate)" tabindex="0">
       <img id="header-logo" src="assets/dspace/images/au-logo-full.png" [attr.alt]="'menu.header.image.logo' | translate"/>
+      <span class="au-logo__name">{{ 'aksp.header.km' | translate }}</span>
     </a>
     <div id="header-right" class="d-flex flex-row flex-nowrap align-items-center gapx-1 ms-auto">
       <ds-search-navbar></ds-search-navbar>

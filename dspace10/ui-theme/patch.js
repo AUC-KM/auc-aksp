@@ -142,6 +142,20 @@ edit('src/app/core/locale/locale.service.ts', [
 edit('src/app/item-page/field-components/metadata-values/metadata-values.component.html', [
   ['[queryParams]="getSearchQueryParams(value)">\n    {{ value }}', '[queryParams]="getSearchQueryParams(value)">\n    {{ (\'aksp.subject.\' + value) | translate: {default: value} }}'],
 ]);
+// Search box: after a topic tile, show the topic's name, not the long query behind it. Unchanged, it searches the same topic again.
+edit('src/app/shared/search-form/search-form.component.html', [
+  ['[(ngModel)]="query"', '[ngModel]="topicKey(query) ? (topicKey(query) | translate) : query"'],
+]);
+edit('src/app/shared/search-form/search-form.component.ts', [
+  ["import { TranslateModule } from '@ngx-translate/core';", "import { TranslateModule, TranslateService } from '@ngx-translate/core';\n\nimport { topicKey } from '../../aksp/topics';"],
+  ['  EventEmitter,\n', '  EventEmitter,\n  inject,\n'],
+  ['  @Input() query: string;', '  @Input() query: string;\n\n  protected topicKey = topicKey;\n  protected topicTranslate = inject(TranslateService);'],
+  ['  onSubmit(data: any) {', `  onSubmit(data: any) {
+    const topic = topicKey(this.query);
+    if (topic && data.query === this.topicTranslate.instant(topic)) {
+      data = Object.assign({}, data, { query: this.query });
+    }`],
+]);
 
 // Texts: AKSP's own words in each language offered (see texts.js and config.yml)
 const languages = require('./texts.js');
