@@ -158,6 +158,26 @@ edit('src/app/shared/comcol/comcol-page-browse-by/comcol-page-browse-by.componen
   ['            this.currentOption$.next(option[0]);\n            void this.router.navigate([option.routerLink], { queryParams: option.params });',
     '            this.currentOption$.next(option[0]);\n            void this.router.navigate([option.routerLink], { queryParams: option.params, replaceUrl: true });'],
 ]);
+// One missed answer from the data service showed the "500 Service unavailable" page at once. In the browser, ask again first (after 1 and 2 seconds).
+edit('src/app/core/server-check/server-check.guard.ts', [
+  ["import { inject } from '@angular/core';", "import { isPlatformBrowser } from '@angular/common';\nimport {\n  inject,\n  PLATFORM_ID,\n} from '@angular/core';"],
+  ["import { Observable } from 'rxjs';\nimport {\n  map,\n", "import {\n  Observable,\n  of,\n  timer,\n} from 'rxjs';\nimport {\n  map,\n  switchMap,\n"],
+  ['  router: Router = inject(Router),\n): Observable<boolean | UrlTree> => {\n  return rootDataService.checkServerAvailability().pipe(\n    take(1),',
+    `  router: Router = inject(Router),
+  inBrowser: boolean = isPlatformBrowser(inject(PLATFORM_ID)),
+): Observable<boolean | UrlTree> => {
+  const check = (waits: number[]): Observable<boolean> => rootDataService.checkServerAvailability().pipe(
+    take(1),
+    switchMap((isAvailable: boolean) => {
+      if (isAvailable || waits.length === 0) {
+        return of(isAvailable);
+      }
+      rootDataService.invalidateRootCache();
+      return timer(waits[0]).pipe(switchMap(() => check(waits.slice(1))));
+    }),
+  );
+  return check(inBrowser ? [1000, 2000] : []).pipe(`],
+]);
 // Ready-made pages (config.yml, cache): one copy per language. DSpace keeps one per address, so a French reader could get the English page.
 edit('server.ts', [
   ['  return req.url;\n', `  const lang = req.cookies?.dsLanguage;
