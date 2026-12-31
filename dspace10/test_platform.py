@@ -19,7 +19,7 @@ T('filter year', 0 < count(**{'f.dateIssued': '[2015 TO 2019],equals'}) < total,
 T('filters combined', 0 < count(**{'f.language': 'French,equals', 'f.region': 'Continental,equals'}) < total)
 T('search in title', count(query='peace') > 0, count(query='peace'))
 T('full-text search', count(query='fulltext:africa*') > 0, count(query='fulltext:africa*'))
-T('search in Arabic', count(query='مقرر') > 0, count(query='مقرر'))
+T('search in Arabic', count(query='أفريقيا') > 0, count(query='أفريقيا'))
 for b in ('subject', 'country', 'doctype'): T('browse by ' + b, g(f'/discover/browses/{b}/entries?size=5')['page']['totalElements'] > 0)
 x = raw('http://127.0.0.1:8080/server/oai/request?verb=ListRecords&metadataPrefix=oai_dc'); T('feed for other repositories (OAI)', '<dc:title>' in x)
 x = raw('http://127.0.0.1:8080/server/opensearch/search?query=africa&format=rss'); T('RSS feed', '<item>' in x)

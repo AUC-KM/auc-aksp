@@ -86,9 +86,9 @@ def imf():
                num=num, isbn=g('dc.identifier.isbn')[:3], place='Washington, DC', africa=True)
 
 
-def clean(src, ref):
-    out_dir = B + 'reports/dump-' + src.lower() + '/'; os.makedirs(out_dir, exist_ok=True)
-    bm.SAF = B + 'migration/saf/dump-' + src.lower() + '/'
+def clean(src, ref, name=''):
+    name = name or src.lower(); out_dir = B + 'reports/dump-' + name + '/'; os.makedirs(out_dir, exist_ok=True)
+    bm.SAF = B + 'migration/saf/dump-' + name + '/'
     left = [x for x in LEFT if x[0] == src]
     for r in P[src]:
         if not du.AU_TITLE.search(r['title']): r['subjects'] = [s for s in r['subjects'] if s not in du.AU_SUBJECTS]
