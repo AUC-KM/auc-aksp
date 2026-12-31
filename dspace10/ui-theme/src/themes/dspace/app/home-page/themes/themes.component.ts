@@ -2,38 +2,12 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 
+import { TOPIC_QUERIES } from '../../../../../app/aksp/topics';
+
 /**
  * Topics as tiles: the seven Agenda 2063 aspirations, then seven more. Each tile searches the AKSP subjects that belong to it.
  * Prototype: once records carry their own Agenda 2063 field, the tiles should filter on that field instead.
  */
-const ASPIRATIONS: string[][] = [
-  ['Economic development', 'Trade', 'African Continental Free Trade Area (AfCFTA)', 'Industrialization',
-    'Private sector and entrepreneurship', 'Investment', 'Employment and labour', 'Agriculture and food security',
-    'Climate change', 'Environment', 'Water', 'Energy', 'Health', 'Education', 'Poverty and inequality',
-    'Science, technology and innovation'],
-  ['Regional integration', 'Regional economic communities', 'Pan-Africanism', 'African Union', 'Agenda 2063',
-    'African Continental Free Trade Area (AfCFTA)', 'Transport', 'Migration and refugees'],
-  ['Governance', 'Democracy', 'Elections', 'Constitutional law', 'Public administration', 'Corruption',
-    'Human rights', 'International law', 'Courts and judiciary', 'Civil society'],
-  ['Peace and security', 'Peacekeeping', 'Conflict prevention', 'Conflict resolution and mediation',
-    'Post-conflict reconstruction', 'Terrorism and violent extremism', 'Organized crime', 'Maritime security',
-    'Security sector reform', 'Border issues'],
-  ['Culture and arts', 'Cultural heritage', 'History', 'Colonialism and liberation movements',
-    'Slavery and slave trade', 'Languages', 'Literature', 'Religion'],
-  ['Gender', 'Women', 'Violence against women', 'Youth', 'Children', 'Persons with disabilities',
-    'Skills and vocational training', 'Social protection'],
-  ['Foreign policy and international relations', 'United Nations', 'International cooperation and partnerships',
-    'Development aid', 'Debt', 'African diaspora', 'Space and earth observation'],
-  // More topics, after the seven aspirations
-  ['Trade', 'African Continental Free Trade Area (AfCFTA)', 'Investment', 'Tourism'],
-  ['Health'],
-  ['Education', 'Skills and vocational training'],
-  ['Agriculture and food security'],
-  ['Climate change', 'Environment', 'Water'],
-  ['Energy', 'Transport', 'Natural resources and mining', 'Urban development', 'Housing'],
-  ['Science, technology and innovation', 'Information and communication technology', 'Artificial intelligence', 'Space and earth observation'],
-];
-
 // Icon (Font Awesome, already part of DSpace) and square colour for each aspiration; white icons pass contrast on all
 const ICONS: string[][] = [
   ['fa-chart-line', '#a8741a'],        // 1 prosperity: ochre
@@ -96,10 +70,10 @@ const ICONS: string[][] = [
   imports: [RouterLink, TranslateModule],
 })
 export class ThemesComponent {
-  tiles = ASPIRATIONS.map((subjects, i) => ({
+  tiles = TOPIC_QUERIES.map((query, i) => ({
     n: i + 1,
     icon: ICONS[i][0],
     color: ICONS[i][1],
-    query: 'dc.subject:(' + subjects.map((s) => `"${s}"`).join(' OR ') + ')',
+    query,
   }));
 }

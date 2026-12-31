@@ -12,9 +12,29 @@
     display: flex;
     align-items: center;
     min-height: var(--ds-header-height);
+    padding-top: .75rem;
+    padding-bottom: 1rem;   // space between the logo and the golden bar
   }
 
   img#header-logo { height: var(--ds-header-logo-height); width: auto; }
+
+  .au-logo { display: flex; align-items: center; text-decoration: none; }
+  .au-logo__name {
+    margin-inline-start: 1.25rem;
+    padding-inline-start: 1.25rem;
+    border-inline-start: 1px solid #ddd;
+    color: #222;
+    max-width: 12rem;
+    font-size: 1.4rem;
+    line-height: 1;
+    letter-spacing: -.045em;
+    white-space: pre;   // the line break is in the text (texts.js)
+  }
+  @media (max-width: 767px) {
+    .au-logo__name { margin-inline-start: .6rem; padding-inline-start: .6rem; }
+    .au-top { flex-wrap: wrap; }   // small screens: the buttons go below the logo, not off the screen
+  }
+  @media (max-width: 575px) { .au-logo__name { font-size: 1.15rem; } }
 
   #desktop-navbar { background-color: var(--au-gold); border-bottom: 3px solid var(--au-gold-dark); }   // sets the menu apart from the gold banner
 
@@ -33,3 +53,6 @@
     &:hover { background: var(--au-gold-deep); }
   }
 }
+
+// Arabic letters are joined: no tight spacing
+:host-context([dir=rtl]) .au-logo__name { letter-spacing: 0; }
