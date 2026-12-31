@@ -29,7 +29,7 @@ def one(r):
             if b.lstrip()[:5]==b'%PDF-': return o|dict(pdf=f if f.lower().split('?')[0].endswith('.pdf') else enc(u),ok=True,why='link opens the PDF')
             x=b.decode('utf8','replace');why.append(f'page {s}')
             c=[html.unescape(m) for m in re.findall(r'<meta[^>]+citation_pdf_url[^>]+content=["\']([^"\']+)',x)+re.findall(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+citation_pdf_url',x)]
-            k=list(dict.fromkeys(up.urljoin(f,html.unescape(m)) for m in re.findall(r'href=["\']([^"\']+\.pdf[^"\']*)',x,re.I)))
+            k=list(dict.fromkeys(up.urljoin(f,html.unescape(m)) for m in re.findall(r'(?:href|data-src)=["\']([^"\']+\.pdf[^"\']*)',x,re.I)))
             near=[y for y in k if len(words(up.unquote(y.rsplit('/',1)[-1]).replace('_',' ').replace('-',' '))&words(t))>=2]
             for y in dict.fromkeys([up.urljoin(f,y) for y in c]+near[:1]+(k if len(k)==1 else [])):
                 if not BLOCK.search(up.urlsplit(y).hostname or '') and allowed(y):
