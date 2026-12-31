@@ -26,13 +26,25 @@ wait_for() {   # address, seconds
 }
 close_site() { docker stop "$P-ui-1" "$P-jobs-1" "$P-backup-1" "$P-dspace-1" >/dev/null; }
 open_site()  { docker start "$P-ui-1" "$P-jobs-1" "$P-backup-1" >/dev/null && docker restart "$P-gateway-1" >/dev/null && wait_for "$UI/home" 300; }
-files_from() { app find /dspace/assetstore -mindepth 1 -delete && app tar -C /dspace -xf - < "$1"; }
+# The site's files, replaced from a tar in two steps: the first changes nothing yet, so it can fail safely.
+# The server's own tar does it: the one in the DSpace image can only unpack on Linux 5.6 or newer.
+files_dir()  { docker inspect -f '{{range .Mounts}}{{if eq .Destination "/dspace/assetstore"}}{{.Source}}{{end}}{{end}}' "$P-dspace-1"; }
+unpack() {
+  local d; d=$(files_dir) && [ -d "$d" ] && rm -rf "$d/.new" && mkdir "$d/.new" || return 1
+  tar -xf "$1" -C "$d/.new" --strip-components=1 --numeric-owner 2> "$STATE/load-files.log" &&
+    [ "$(find "$d/.new" -type f | wc -l)" = "$(tar tvf "$1" | grep -c '^-')" ] && return
+  tail -n 3 "$STATE/load-files.log"; rm -rf "$d/.new"; return 1
+}
+use_unpacked() {
+  local d; d=$(files_dir) && [ -d "$d/.new" ] || return 1
+  find "$d" -mindepth 1 -maxdepth 1 ! -name .new -exec rm -rf {} + && find "$d/.new" -mindepth 1 -maxdepth 1 -exec mv -t "$d" {} + && rmdir "$d/.new"
+}
 
 put_back() {   # the records from before: the renamed database, and the files from the backup
   has dspace_before && [ -s "$OLD/assetstore.tar" ] || { say "There are no records from before."; return 1; }
   close_site
   sql 'drop database if exists dspace' postgres >/dev/null && sql 'alter database dspace_before rename to dspace' postgres >/dev/null || return 1
-  docker start "$P-dspace-1" >/dev/null && wait_for "$API" 900 && files_from "$OLD/assetstore.tar" || return 1
+  unpack "$OLD/assetstore.tar" && use_unpacked && docker start "$P-dspace-1" >/dev/null && wait_for "$API" 900 || return 1
   say "   Rebuilding search and the sharing feed"
   { app /dspace/bin/dspace index-discovery -b && app /dspace/bin/dspace oai import -c; } </dev/null > "$STATE/load-index.log" 2>&1 || return 1
   open_site && rm -rf "$OLD"
@@ -40,16 +52,22 @@ put_back() {   # the records from before: the renamed database, and the files fr
 fail() {
   say "FAILED: $*"; say "Putting the records from before back"
   if put_back; then echo "== LOAD FAILED. The site has its records from before. Log: $LOG"
-  else echo "== LOAD FAILED, and NOT everything is back. Do not run anything else. The backup is in $OLD"; fi
+  else open_site; echo "== LOAD FAILED, and NOT everything is back. Do not run anything else. The backup is in $OLD"; fi
   exit 1
 }
 
 load() {
-  local t=$SECONDS n s
-  say "1. Backing up the records from now. The site stays up."
+  local t=$SECONDS n s d
+  if tar tf "$OLD/assetstore.tar" >/dev/null 2>&1; then
+    say "0. The load before this one stopped halfway. Putting the files from before back first"
+    unpack "$OLD/assetstore.tar" && use_unpacked || stop "the files from before could not be put back. They are in $OLD"
+  fi
+  rm -rf "$OLD"; ! d=$(files_dir) || rm -rf "$d/.new"   # left by a load that was cut off
+  say "1. Backing up the records from now, and unpacking the new files. The site stays up."
   mkdir -m 700 "$OLD" && umask 077 || stop "no folder for the backup."
   pg pg_dump -U dspace -d dspace -Fc </dev/null > "$OLD/db.dump" && [ "$(pg pg_restore -l < "$OLD/db.dump" | grep -c 'TABLE DATA')" -gt 50 ] &&
     app tar -C /dspace -cf - assetstore </dev/null > "$OLD/assetstore.tar" && tar tf "$OLD/assetstore.tar" >/dev/null || { rm -rf "$OLD"; stop "the backup could not be made or read."; }
+  unpack "$PKG/assetstore.tar" || { rm -rf "$OLD"; stop "the files in the package could not be unpacked."; }
 
   say "2. Loading the new database. The site is down from here."
   close_site || { open_site; rm -rf "$OLD"; stop "the site could not be stopped."; }
@@ -59,7 +77,7 @@ load() {
   sql 'select email from eperson where password is not null order by email limit 1' > "$ADMIN" && sql 'update eperson set password = null, salt = null, digest_algorithm = null' >/dev/null || fail "the old passwords could not be removed."
 
   say "3. Loading the files"
-  docker start "$P-dspace-1" >/dev/null && wait_for "$API" 900 && files_from "$PKG/assetstore.tar" || fail "the files could not be loaded."
+  use_unpacked && docker start "$P-dspace-1" >/dev/null && wait_for "$API" 900 || fail "the files could not be loaded."
 
   say "4. Putting https://$HOST in the records and rebuilding search. This is the long part."
   bash "$APP/fix-uris.sh" "https://$HOST" </dev/null > "$STATE/load-index.log" 2>&1 || { tail -n 5 "$STATE/load-index.log"; fail "the address or the search could not be updated."; }
@@ -102,13 +120,13 @@ case "${1:-}" in
   password) password;;
   back) has dspace_before || stop "there are no records from before."; background back;;
   clean)
-    has dspace_before || [ -d "$OLD" ] || stop "there are no records from before."
+    has dspace_before || stop "there are no records from before."
     read -r -p "This deletes the records from before and their backup, for good. Type yes: " x; [ "$x" = yes ] || stop "nothing was deleted."
-    sql 'drop database if exists dspace_before' postgres >/dev/null && rm -rf "$OLD" && echo "== THE RECORDS FROM BEFORE ARE DELETED";;
+    rm -rf "$OLD" && sql 'drop database if exists dspace_before' postgres >/dev/null && echo "== THE RECORDS FROM BEFORE ARE DELETED";;
   *)
     dir=${1:-$(getent passwd "${SUDO_USER:-root}" | cut -d: -f6)/aksp-records}
     PKG=$(find "$dir" -maxdepth 2 -name aksp-db.dump -printf '%h\n' 2>/dev/null | head -1); [ -n "$PKG" ] || stop "no aksp-db.dump in $dir. Copy the package from the PC first."
-    ! has dspace_before && [ ! -e "$OLD" ] || stop "the records from before the last load are still kept. Delete them with: sudo aksp-deploy load clean"
+    ! has dspace_before || stop "the records from before the last load are still kept. Delete them with: sudo aksp-deploy load clean"
     [ "$(df -Pm "$STATE" | awk 'NR==2{print $4}')" -gt 10000 ] || stop "less than 10 GB free."
     [ -s "$APP/fix-uris.sh" ] || stop "$APP/fix-uris.sh was not found. Deploy first."
     echo "Checking the package in $PKG"
