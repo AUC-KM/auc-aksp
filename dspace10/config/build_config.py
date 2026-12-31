@@ -157,6 +157,9 @@ thumbnail.blurring = false
 # No LDAP here, so the health check should not look for it
 management.health.ldap.enabled = false
 
+# Contact address in the sharing feed (OAI), instead of DSpace's sample address
+mail.admin = km@africanunion.org
+
 # Names shown to browsers and other systems
 websvc.opensearch.shortname = AKSP
 websvc.opensearch.samplequery = peace and security
