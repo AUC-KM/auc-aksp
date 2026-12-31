@@ -55,7 +55,7 @@ sudo aksp-deploy load back       # put the records from before back
 sudo aksp-deploy load clean      # once the site was checked: delete the records from before, for good
 ```
 
-If a step fails, the records from before come back by themselves. The passwords in the package stop working before the site opens; at the end the load asks for a new administrator password (later: `sudo aksp-deploy load password`).
+If a step fails, the records from before come back by themselves. If a load was cut off, run it again: it first puts the files from before back. The passwords in the package stop working before the site opens; at the end the load asks for a new administrator password (later: `sudo aksp-deploy load password`).
 
 ## Setting it up, once
 
