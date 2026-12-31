@@ -54,7 +54,7 @@ import { TranslateModule } from '@ngx-translate/core';
     .au-stat:hover, .au-stat:focus { text-decoration: none; background: #faf6ee; }
     @media (max-width: 767px) {
       .au-stats { grid-template-columns: repeat(2, 1fr); padding: .5rem 1rem; }
-      .au-stat:nth-child(3) { grid-column: 1 / -1; border-inline-start: 0; border-top: 1px solid #efe8db; }
+      .au-stat + .au-stat:nth-child(3) { grid-column: 1 / -1; border-inline-start: 0; border-top: 1px solid #efe8db; }
       .au-stat strong { font-size: 1.8rem; }
     }
   `],
