@@ -1,9 +1,9 @@
 """Turns one old AKB record into a clean AKSP record. Used by make_sample.py (Day 2) and the full copy (Day 3)."""
-import csv, re, unicodedata, collections
+import csv, os, re, unicodedata, collections
 from datetime import datetime
 from lists import COUNTRY, REGIONS, LANGS, TYPES
 
-SUBJECTS = [r['subject'] for r in csv.DictReader(open('D:/AKSP/metadata-test/subject-list.csv', encoding='utf-8-sig'))]
+SUBJECTS = [r['subject'] for r in csv.DictReader(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'metadata-test', 'subject-list.csv'), encoding='utf-8-sig'))]
 
 
 def plain(s):
