@@ -1,9 +1,11 @@
-import { isPlatformBrowser } from '@angular/common';
-import { ChangeDetectorRef, Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectorRef, Component, DestroyRef, inject, Inject, OnInit, PLATFORM_ID } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 
 import { SUBJECT_GROUPS } from './subjects.data';
+import { TOPICS } from './topics';
 
 // One icon and colour per subject group (Font Awesome, already part of DSpace)
 const LOOK: Record<string, [string, string]> = {
@@ -13,12 +15,19 @@ const LOOK: Record<string, [string, string]> = {
 
 /**
  * Subject guide: the AKSP subject list in its eight themes, each theme a bar that opens to show its subjects
- * and how many records each has. A subject opens the search filtered on it. Replaces the flat "By Subject" list.
+ * and how many records each has. A subject opens the list of its records. Replaces the flat "By Subject" list.
+ * With ?topic=1 to 14 (the home page tiles) it shows only the subjects of that topic.
  */
 @Component({
   selector: 'ds-aksp-subjects',
   template: `
     <div class="container">
+      @if (topic) {
+        <h1>{{ 'aksp.asp.' + topic | translate }}</h1>
+        <p class="sg-intro">{{ 'aksp.subjects.topic' | translate }}</p>
+        <div class="sg sg--topic"><ng-container *ngTemplateOutlet="list; context: { $implicit: topicSubjects }"></ng-container></div>
+        <p><a routerLink="/info/subjects">{{ 'aksp.subjects.all' | translate }}</a></p>
+      } @else {
       <h1>{{ 'aksp.subjects.title' | translate }}</h1>
       <p class="sg-intro">{{ 'aksp.subjects.intro' | translate }}</p>
       <label class="sg-find">
@@ -35,22 +44,26 @@ const LOOK: Record<string, [string, string]> = {
               @if (counts) { <span class="sg-total">{{ total(g) }}</span> }
               <i class="fas fa-chevron-down sg-arrow" aria-hidden="true"></i>
             </summary>
-            <ul class="sg-list">
-              @for (s of shown(g); track s) {
-                <li>
-                  @if (!counts || counts[s]) {
-                    <a routerLink="/search" [queryParams]="{ 'f.subject': s + ',equals' }">{{ ('aksp.subject.' + s) | translate: {default: s} }}</a>
-                    @if (counts) { <span class="sg-count">{{ counts[s] }}</span> }
-                  } @else {
-                    <span class="sg-empty">{{ ('aksp.subject.' + s) | translate: {default: s} }}</span>
-                  }
-                </li>
-              }
-            </ul>
+            <ng-container *ngTemplateOutlet="list; context: { $implicit: shown(g) }"></ng-container>
           </details>
         }
       }
+      }
     </div>
+    <ng-template #list let-subjects>
+      <ul class="sg-list">
+        @for (s of subjects; track s) {
+          <li>
+            @if (!counts || counts[s]) {
+              <a routerLink="/browse/subject" [queryParams]="{ value: s }">{{ ('aksp.subject.' + s) | translate: {default: s} }}</a>
+              @if (counts) { <span class="sg-count">{{ counts[s] }}</span> }
+            } @else {
+              <span class="sg-empty">{{ ('aksp.subject.' + s) | translate: {default: s} }}</span>
+            }
+          </li>
+        }
+      </ul>
+    </ng-template>
   `,
   styles: [`
     :host { display: block; }
@@ -74,6 +87,8 @@ const LOOK: Record<string, [string, string]> = {
     .sg[open] .sg-total { background: var(--au-cream); }
     .sg-arrow { color: var(--au-gold-dark); transition: transform .15s ease-in-out; }
     .sg[open] .sg-arrow { transform: rotate(180deg); }
+    .sg--topic { background: #fff; padding: 1rem 0 0; }
+    .sg--topic .sg-list { padding-inline: 1.4rem; }
     .sg-list { list-style: none; margin: 0; padding: .25rem 1.4rem 1.25rem 4.3rem;
       display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: .15rem 1.75rem; }
     .sg-list li { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .4rem 0; border-bottom: 1px solid #efeae1; }
@@ -86,16 +101,25 @@ const LOOK: Record<string, [string, string]> = {
     @media (max-width: 575px) { .sg-list { padding-left: 1.25rem; } .sg-name { font-size: .92rem; } }
     @media (prefers-reduced-motion: reduce) { .sg-arrow { transition: none; } }
   `],
-  imports: [RouterLink, TranslateModule],
+  imports: [NgTemplateOutlet, RouterLink, TranslateModule],
 })
 export class SubjectsComponent implements OnInit {
   groups = SUBJECT_GROUPS.map((g) => ({ ...g, icon: (LOOK[g.id] || ['fa-tag'])[0], color: (LOOK[g.id] || ['', '#55636f'])[1] }));
   counts: Record<string, number> | null = null;
   q = '';
+  /** 1 to 14 when a home page tile was opened, 0 for the whole guide */
+  topic = 0;
+  topicSubjects: string[] = [];
+  private destroyed = inject(DestroyRef);
 
-  constructor(@Inject(PLATFORM_ID) private platform: object, private cdr: ChangeDetectorRef) {}
+  constructor(@Inject(PLATFORM_ID) private platform: object, private cdr: ChangeDetectorRef, private route: ActivatedRoute) {}
 
   ngOnInit(): void {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyed)).subscribe((q) => {
+      this.topicSubjects = TOPICS[Number(q.get('topic')) - 1] || [];
+      this.topic = this.topicSubjects.length ? Number(q.get('topic')) : 0;
+      this.cdr.markForCheck();
+    });
     if (!isPlatformBrowser(this.platform)) return;          // counts load in the browser; the page itself works without them
     fetch('server/api/discover/facets/subject?size=500')
       .then((r) => r.json())
