@@ -37,10 +37,25 @@ sudo aksp-deploy          # try again
 4. Restarts. If only the pages changed, the data service keeps running; otherwise the site is down for a few minutes.
 5. Checks the pages and the number of records in search. If a step fails, the old version comes back.
 
-A deploy never changes records, uploaded files or `.env`. Records still go to the server on their own.
+A deploy never changes records, uploaded files or `.env`. Records are loaded on their own, see below.
 Going back restores the settings and pages, not the database: its backup is kept in case it is needed.
 
 From the first deploy on, the site's folder on the server follows `deployment-staged`. Do not run `git pull` or change files there by hand: the next deploy replaces them.
+
+## Loading new records
+
+This replaces **all** records, files and accounts on the site with the package made on the PC. The site is down while it runs.
+
+1. PC: copy the package folder: `scp -r <package folder> <login>@<server>:aksp-records`
+2. Server:
+
+```bash
+sudo aksp-deploy load            # checks the package, asks, backs up, loads, puts the site's address in the records, checks
+sudo aksp-deploy load back       # put the records from before back
+sudo aksp-deploy load clean      # once the site was checked: delete the records from before, for good
+```
+
+If a step fails, the records from before come back by themselves. The passwords in the package stop working before the site opens; at the end the load asks for a new administrator password (later: `sudo aksp-deploy load password`).
 
 ## Setting it up, once
 

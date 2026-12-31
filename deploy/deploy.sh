@@ -4,6 +4,7 @@
 #   sudo aksp-deploy back     go back to the version from before the last deploy
 #   sudo aksp-deploy status   what is live, and whether a deploy is running
 #   sudo aksp-deploy log      watch the deploy that is running, or read the last one
+#   sudo aksp-deploy load     replace all records with the package from the PC (load-records.sh)
 # A closed window or Ctrl+C does not stop a deploy. Records and files are never changed. Guide: DEPLOY.md
 set -uo pipefail
 umask 022
@@ -173,9 +174,12 @@ case "${1:-}" in
   log)
     flock -n "$STATE/lock" true 2>/dev/null && { cat "$LOG"; exit; }
     echo "Ctrl+C closes this view; the deploy goes on."; exec tail -n +1 -f --pid="$(cat "$STATE/pid")" "$LOG";;
+  load)
+    f=$(mktemp) && trap 'rm -f "$f"' EXIT; g show "$BRANCH:deploy/load-records.sh" > "$f" || stop "deploy/load-records.sh was not pushed yet."
+    export APP STATE; bash "$f" "${@:2}"; exit;;
   ''|--quiet) what=deploy;;
   back) what=back;;
-  *) echo "Use: sudo aksp-deploy, or with back, status or log"; exit 1;;
+  *) echo "Use: sudo aksp-deploy, or with back, status, log or load"; exit 1;;
 esac
 
 # A copy does the work in the background, so a new push cannot change it halfway
