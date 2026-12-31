@@ -178,6 +178,21 @@ edit('src/app/core/server-check/server-check.guard.ts', [
   );
   return check(inBrowser ? [1000, 2000] : []).pipe(`],
 ]);
+// Browse pages opened directly: wait for the texts, or the browser tab says "Browsing by browse.metadata.country"
+edit('src/app/browse-by/browse-by-guard.ts', [
+  ["import {\n  Observable,\n  of,\n} from 'rxjs';", "import {\n  forkJoin,\n  Observable,\n  of,\n} from 'rxjs';"],
+  ["  map,\n  switchMap,\n}", "  map,\n  switchMap,\n  take,\n}"],
+  ['  const metadataTranslated = translate.instant(`browse.metadata.${id}`);\n  return browseDefinition$.pipe(\n    switchMap((browseDefinition: BrowseDefinition | undefined) => {',
+    '  return forkJoin([browseDefinition$, translate.get(`browse.metadata.${id}`).pipe(take(1))]).pipe(\n    switchMap(([browseDefinition, metadataTranslated]: [BrowseDefinition | undefined, string]) => {'],
+]);
+// Search, browse and collection lists are made in the browser. Until they are ready: "AKSP" in the tab and a moving circle, not a white page.
+edit('src/index.html', [
+  ['<title>DSpace</title>', '<title>AKSP</title>'],
+  ['<ds-app></ds-app>', `<ds-app>
+    <style>@keyframes aksp-turn { to { transform: rotate(360deg) } }</style>
+    <div role="status" aria-label="Loading" style="width:48px;height:48px;margin:40vh auto 0;border:5px solid #e2ddd7;border-top-color:#c0a262;border-radius:50%;animation:aksp-turn 1s linear infinite"></div>
+  </ds-app>`],
+]);
 // Ready-made pages (config.yml, cache): one copy per language. DSpace keeps one per address, so a French reader could get the English page.
 edit('server.ts', [
   ['  return req.url;\n', `  const lang = req.cookies?.dsLanguage;
