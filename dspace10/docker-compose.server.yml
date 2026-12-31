@@ -1,16 +1,27 @@
-# AKSP on the server: the public address. Used by deploy/deploy.sh on top of docker-compose.yml:
+# AKSP on the server: the public address and the memory use. Used by deploy/deploy.sh on top of docker-compose.yml:
 #   docker compose -f docker-compose.yml -f docker-compose.server.yml up -d
 # The server's own nginx handles HTTPS and passes visitors to the gateway on 127.0.0.1:4000.
 services:
   dspace:
-    environment: &address
-      dspace__P__server__P__url: https://akb.au.int/server
-      dspace__P__ui__P__url: https://akb.au.int
+    environment:
+      dspace__P__server__P__url: &server https://akb.au.int/server
+      dspace__P__ui__P__url: &ui https://akb.au.int
+      # DSpace's own image allows 2 GB; the server has 32
+      JAVA_OPTS: -Xmx4g
   jobs:
-    environment: *address
+    environment:
+      dspace__P__server__P__url: *server
+      dspace__P__ui__P__url: *ui
   ui:
     environment:
       DSPACE_UI_BASEURL: https://akb.au.int
       DSPACE_REST_SSL: "true"
       DSPACE_REST_HOST: akb.au.int
       DSPACE_REST_PORT: "443"
+      # Pages kept in memory for search engines, in each of the 4 page processes. DSpace's own number is 1000.
+      DSPACE_CACHE_SERVERSIDE_BOTCACHE_MAX: "200"
+      # DSpace can also keep pages for visitors (anonymousCache), but it ignores the language: a French reader would get
+      # the English page. So that stays off.
+    volumes:
+      # 4 page processes instead of one per processor; each starts again when it passes 1.5 GB
+      - ./config/ui-server.json:/app/dspace-ui.json:ro
