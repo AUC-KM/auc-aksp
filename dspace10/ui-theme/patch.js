@@ -56,7 +56,7 @@ edit('src/app/shared/starts-with/text/starts-with-text.component.ts', [
     "export class StartsWithTextComponent extends StartsWithAbstractComponent {\n\n  letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');"],
 ]);
 edit('src/app/info/info-routes.ts', [
-  ["import { AccessibilitySettingsComponent }", "import { AboutComponent, ContributorsComponent, FaqComponent } from '../aksp/about.component';\nimport { SubjectsComponent } from '../aksp/subjects.component';\nimport { AccessibilitySettingsComponent }"],
+  ["import { AccessibilitySettingsComponent }", "import { AboutComponent, ContributorsComponent, DisclaimerComponent, FaqComponent } from '../aksp/about.component';\nimport { SubjectsComponent } from '../aksp/subjects.component';\nimport { AccessibilitySettingsComponent }"],
   ['export const ROUTES: Routes = [', `export const ROUTES: Routes = [
   {
     path: 'about',
@@ -77,6 +77,12 @@ edit('src/app/info/info-routes.ts', [
     data: { title: 'faq.title', breadcrumbKey: 'faq' },
   },
   {
+    path: 'disclaimer',
+    component: DisclaimerComponent,
+    resolve: { breadcrumb: i18nBreadcrumbResolver },
+    data: { title: 'disclaimer.title', breadcrumbKey: 'disclaimer' },
+  },
+  {
     path: 'subjects',
     component: SubjectsComponent,
     resolve: { breadcrumb: i18nBreadcrumbResolver },
@@ -93,7 +99,24 @@ edit('src/app/item-page/simple/item-types/untyped-item/untyped-item.component.ht
     <ds-item-page-uri-field [item]="object"
       [fields]="['dc.identifier.uri']"`],
 ]);
-// No cover: thumbnails carry the record's type so the stylesheet can show a matching icon
+// No cover: records show a plain card with their source, title and year (src/app/aksp/cover.component.ts)
+edit('src/app/thumbnail/thumbnail.component.ts', [
+  ["import { ThemedLoadingComponent }", "import { DSpaceObject } from '@dspace/core/shared/dspace-object.model';\n\nimport { CoverComponent } from '../aksp/cover.component';\nimport { ThemedLoadingComponent }"],
+  ['  imports: [\n    SafeUrlPipe,', '  imports: [\n    CoverComponent,\n    SafeUrlPipe,'],
+  ['  @Input() defaultImage? = null;', '  @Input() defaultImage? = null;\n\n  /** The record, for its plain cover when it has no thumbnail */\n  @Input() akspItem?: DSpaceObject;'],
+]);
+edit('src/themes/custom/app/thumbnail/thumbnail.component.ts', [   // DSpace's sample theme uses the same template
+  ['import { SafeUrlPipe }', "import { CoverComponent } from '../../../../app/aksp/cover.component';\nimport { SafeUrlPipe }"],
+  ['  imports: [', '  imports: [\n    CoverComponent,'],
+]);
+edit('src/app/thumbnail/themed-thumbnail.component.ts', [
+  ["import { ThemedComponent }", "import { DSpaceObject } from '@dspace/core/shared/dspace-object.model';\n\nimport { ThemedComponent }"],
+  ['  @Input() alt?: string;', '  @Input() akspItem?: DSpaceObject;\n\n  @Input() alt?: string;'],
+  ["    'defaultImage',", "    'defaultImage',\n    'akspItem',"],
+]);
+edit('src/app/thumbnail/thumbnail.component.html', [
+  ['  @if (src() === null && isLoading() === false) {', '  @if (src() === null && isLoading() === false && akspItem) {\n    <ds-aksp-cover [item]="akspItem"></ds-aksp-cover>\n  }\n  @if (src() === null && isLoading() === false && !akspItem) {'],
+]);
 for (const [f, v, n] of [
   ['src/app/shared/object-list/search-result-list-element/item-search-result/item-types/item/item-search-result-list-element.component.html', 'dso', 2],
   ['src/app/shared/object-grid/search-result-grid-element/item-search-result/item/item-search-result-grid-element.component.html', 'dso', 2],
@@ -102,12 +125,27 @@ for (const [f, v, n] of [
   const a = `<ds-thumbnail [thumbnail]="${v}?.thumbnail | async"`;
   const t = fs.readFileSync(f, 'utf8');
   if (t.split(a).length !== n + 1) throw new Error(`${f}: expected ${n} of: ${a}`);
-  fs.writeFileSync(f, t.split(a).join(`<ds-thumbnail [attr.data-type]="${v}?.firstMetadataValue('dc.type')" [thumbnail]="${v}?.thumbnail | async"`));
+  fs.writeFileSync(f, t.split(a).join(`<ds-thumbnail [akspItem]="${v}" [thumbnail]="${v}?.thumbnail | async"`));
 }
 // Language switch: show the current language by name, not only a globe, so readers find it
 edit('src/app/shared/lang-switch/lang-switch.component.html', [
   ['<i class="fas fa-globe-asia fa-lg fa-fw"></i>',
     '<i class="fas fa-language fa-fw" aria-hidden="true"></i><span class="aksp-lang-name">{{ currentLangLabel() }}</span>'],
+]);
+// First visit: English, whatever the browser's language. A language the reader picks is kept in a cookie, as before.
+edit('src/app/core/locale/locale.service.ts', [
+  [`      // Attempt to get the browser language from the user
+      return this.getLanguageCodeList()
+        .pipe(
+          map(browserLangs => {
+            return browserLangs
+              .map(browserLang => browserLang.split(';')[0])
+              .find(browserLang =>
+                this.translate.getLangs().some(userLang => userLang.toLowerCase() === browserLang.toLowerCase()),
+              ) || this.appConfig.fallbackLanguage;
+          }),
+        );`,
+  '      return of(this.appConfig.fallbackLanguage);'],
 ]);
 // Arabic reads right to left: DSpace sets the page language but not its direction
 {
@@ -121,15 +159,30 @@ edit('src/app/shared/lang-switch/lang-switch.component.html', [
 edit('src/app/item-page/field-components/metadata-values/metadata-values.component.html', [
   ['[queryParams]="getSearchQueryParams(value)">\n    {{ value }}', '[queryParams]="getSearchQueryParams(value)">\n    {{ (\'aksp.subject.\' + value) | translate: {default: value} }}'],
 ]);
+// Search box: after a topic tile, show the topic's name, not the long query behind it. Unchanged, it searches the same topic again.
+edit('src/app/shared/search-form/search-form.component.html', [
+  ['[(ngModel)]="query"', '[ngModel]="topicKey(query) ? (topicKey(query) | translate) : query"'],
+]);
+edit('src/app/shared/search-form/search-form.component.ts', [
+  ["import { TranslateModule } from '@ngx-translate/core';", "import { TranslateModule, TranslateService } from '@ngx-translate/core';\n\nimport { topicKey } from '../../aksp/topics';"],
+  ['  EventEmitter,\n', '  EventEmitter,\n  inject,\n'],
+  ['  @Input() query: string;', '  @Input() query: string;\n\n  protected topicKey = topicKey;\n  protected topicTranslate = inject(TranslateService);'],
+  ['  onSubmit(data: any) {', `  onSubmit(data: any) {
+    const topic = topicKey(this.query);
+    if (topic && data.query === this.topicTranslate.instant(topic)) {
+      data = Object.assign({}, data, { query: this.query });
+    }`],
+]);
 
 // Texts: AKSP's own words in each language offered (see texts.js and config.yml)
 const languages = require('./texts.js');
 const dspaceGaps = require('./texts-dspace.js'); // DSpace's own texts it left in English
-const pages = require('./texts-pages.js');    // About, Contributors and FAQ pages
+const pages = require('./texts-pages.js');    // Contributors page, menu and subject guide
+const info = require('./texts-info.js');      // About, FAQ and Disclaimer pages
 const subjects = require('./texts-subjects.js'); // subject names in each language
 const files = { en: 'en', fr: 'fr', pt: 'pt-PT', es: 'es', ar: 'ar' };
 for (const [lang, ours] of Object.entries(languages)) {
-  const texts = { ...(dspaceGaps[lang] || {}), ...ours, ...(pages[lang] || {}), ...(subjects[lang] || {}) };
+  const texts = { ...(dspaceGaps[lang] || {}), ...ours, ...(pages[lang] || {}), ...(info[lang] || {}), ...(subjects[lang] || {}) };
   const f = `src/assets/i18n/${files[lang]}.json5`;
   let t = fs.readFileSync(f, 'utf8');
   for (const [k, v] of Object.entries(texts)) {

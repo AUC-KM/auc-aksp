@@ -2,7 +2,9 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 
-/** Photo banner shared by the About, Contributors and FAQ pages (they are in the main menu). */
+import { RichTextComponent } from './rich-text.component';
+
+/** Photo banner shared by the About, Contributors, FAQ and Disclaimer pages. */
 @Component({
   selector: 'ds-aksp-info-head',
   template: `
@@ -25,26 +27,32 @@ const PAGE = `:host { display: block; } .container { max-width: 900px; padding-t
     <div class="container">
       <ds-aksp-info-head></ds-aksp-info-head>
       <h1>{{ 'aksp.about.title' | translate }}</h1>
-      <p>{{ 'aksp.about.p1' | translate }}</p>
-      <p>{{ 'aksp.about.p2' | translate }}</p>
-      <h2>{{ 'aksp.about.aims' | translate }}</h2>
-      <ul>
-        @for (n of [1, 2, 3, 4]; track n) { <li>{{ 'aksp.about.aim' + n | translate }}</li> }
-      </ul>
-      <h2>{{ 'aksp.about.find' | translate }}</h2>
-      <p>{{ 'aksp.about.find.text' | translate }} <a routerLink="/community-list">{{ 'aksp.about.find.collections' | translate }}</a>
-        {{ 'aksp.about.find.or' | translate }} <a routerLink="/browse/country">{{ 'aksp.about.find.countries' | translate }}</a>.</p>
-      <h2>{{ 'aksp.about.history' | translate }}</h2>
-      <p>{{ 'aksp.about.history.text' | translate }}</p>
-      <h2>{{ 'aksp.about.contact' | translate }}</h2>
-      <p>{{ 'aksp.about.contact.text' | translate }}<br>
-        <a href="mailto:km@africanunion.org">km&#64;africanunion.org</a></p>
+      <p class="au-tagline">{{ 'aksp.about.tagline' | translate }}</p>
+      <ds-aksp-rich-text [text]="'aksp.about.body' | translate"></ds-aksp-rich-text>
+      <h2>{{ 'disclaimer.title' | translate }}</h2>
+      <ds-aksp-rich-text [text]="'aksp.disclaimer.text' | translate"></ds-aksp-rich-text>
+      <ds-aksp-rich-text [text]="'aksp.about.contact' | translate"></ds-aksp-rich-text>
+    </div>
+  `,
+  styles: [PAGE + ' .au-tagline { font-size: 1.1rem; font-style: italic; }'],
+  imports: [TranslateModule, InfoHeadComponent, RichTextComponent],
+})
+export class AboutComponent {}
+
+/** Linked from the footer (Quick Links) and the FAQ; the About page shows the same text. */
+@Component({
+  selector: 'ds-aksp-disclaimer',
+  template: `
+    <div class="container">
+      <ds-aksp-info-head></ds-aksp-info-head>
+      <h1>{{ 'disclaimer.title' | translate }}</h1>
+      <ds-aksp-rich-text [text]="'aksp.disclaimer.text' | translate"></ds-aksp-rich-text>
     </div>
   `,
   styles: [PAGE],
-  imports: [RouterLink, TranslateModule, InfoHeadComponent],
+  imports: [TranslateModule, InfoHeadComponent, RichTextComponent],
 })
-export class AboutComponent {}
+export class DisclaimerComponent {}
 
 /** Contributing institutions, grouped, each linked to its collection. */
 const GROUPS: [string, [string, string][]][] = [
@@ -91,26 +99,42 @@ export class ContributorsComponent {
   groups = GROUPS;
 }
 
+/** Questions in each FAQ section, as in texts-info.js */
+const FAQ = [7, 10, 9, 5, 5].map((size, i) => ({ key: `aksp.faq.s${i + 1}`, questions: Array.from({ length: size }, (_, n) => n + 1) }));
+
 @Component({
   selector: 'ds-aksp-faq',
   template: `
     <div class="container">
       <ds-aksp-info-head></ds-aksp-info-head>
       <h1>{{ 'faq.title' | translate }}</h1>
-      @for (n of [1, 2, 3, 4, 5, 6]; track n) {
-        <details class="au-faq" [open]="n === 1">
-          <summary>{{ 'aksp.faq.q' + n | translate }}</summary>
-          <p>{{ 'aksp.faq.a' + n | translate }}</p>
-        </details>
+      <p>{{ 'aksp.faq.intro' | translate }}</p>
+      @for (s of sections; track s.key) {
+        <h2>{{ $index + 1 }}. {{ s.key | translate }}</h2>
+        @for (n of s.questions; track n) {
+          <details class="au-faq">
+            <summary>{{ s.key + '.q' + n | translate }}</summary>
+            <ds-aksp-rich-text [text]="s.key + '.a' + n | translate"></ds-aksp-rich-text>
+          </details>
+        }
+        @if (s.key === 'aksp.faq.s4') {
+          <p class="au-faq-more"><a routerLink="/info/disclaimer">{{ 'aksp.faq.disclaimer' | translate }}</a></p>
+        }
       }
+      <p class="au-faq-closing">{{ 'aksp.faq.closing' | translate }}</p>
     </div>
   `,
   styles: [PAGE + `
-    .au-faq { border-bottom: 1px solid #e2ddd7; }
+    .au-faq { border-bottom: 1px solid #e2ddd7; padding-inline-start: 1.1rem; }
     .au-faq summary { cursor: pointer; padding: 1rem 0; font-weight: 600; font-size: 1.05rem; list-style-position: outside; }
     .au-faq summary:hover { color: var(--au-green); }
-    .au-faq p { margin: 0 0 1rem; color: #222; }
+    .au-faq ds-aksp-rich-text { color: #222; }
+    .au-faq-more { margin-top: 1rem; }
+    .au-faq-more a { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+    .au-faq-closing { margin-top: 2rem; font-weight: 700; }
   `],
-  imports: [TranslateModule, InfoHeadComponent],
+  imports: [RouterLink, TranslateModule, InfoHeadComponent, RichTextComponent],
 })
-export class FaqComponent {}
+export class FaqComponent {
+  sections = FAQ;
+}

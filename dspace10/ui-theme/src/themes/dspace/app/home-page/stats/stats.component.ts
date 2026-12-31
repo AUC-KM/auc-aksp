@@ -31,7 +31,7 @@ import { TranslateModule } from '@ngx-translate/core';
           <strong>{{ shown.collections | number }}+</strong><span>{{ 'aksp.stats.collections' | translate }}</span>
         </a>
         <a class="au-stat" routerLink="/browse/dateissued">
-          <strong>{{ first }}&ndash;{{ last }}</strong><span>{{ 'aksp.stats.years' | translate }}</span>
+          <strong>{{ first }}-{{ last }}</strong><span>{{ 'aksp.stats.years' | translate }}</span>
         </a>
       </section>
     }

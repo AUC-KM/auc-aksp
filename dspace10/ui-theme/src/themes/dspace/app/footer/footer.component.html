@@ -5,12 +5,13 @@
   </div>
   <div class="au-footer__columns">
     <div>
-      <strong>{{ 'aksp.footer.km' | translate }}</strong>
-      <p>{{ 'aksp.footer.km.text' | translate }}</p>
+      <strong>{{ 'aksp.footer.platform' | translate }}</strong>
+      <p>{{ 'aksp.footer.platform.text' | translate }}</p>
     </div>
     <div>
       <strong>{{ 'aksp.footer.contact' | translate }}</strong>
-      <p>{{ 'aksp.footer.address' | translate }}<br>
+      <p><span class="au-footer__unit">{{ 'aksp.footer.km' | translate }}</span><br>
+        {{ 'aksp.footer.address' | translate }}<br>
         <a href="mailto:km@africanunion.org">km&#64;africanunion.org</a><br>
         {{ 'aksp.footer.hours' | translate }}</p>
     </div>
@@ -21,6 +22,7 @@
         <a routerLink="/info/about">{{ 'aksp.footer.about' | translate }}</a><br>
         <a routerLink="/info/contributors">{{ 'aksp.footer.contrib' | translate }}</a><br>
         <a routerLink="/info/faq">{{ 'aksp.footer.faq' | translate }}</a><br>
+        <a routerLink="/info/disclaimer">{{ 'disclaimer.title' | translate }}</a><br>
         <a routerLink="/info/accessibility">{{ 'footer.link.accessibility' | translate }}</a>
         @if (showPrivacyPolicy) { <br><a routerLink="/info/privacy">{{ 'footer.link.privacy-policy' | translate }}</a> }
         @if (showEndUserAgreement) { <br><a routerLink="/info/end-user-agreement">{{ 'footer.link.end-user-agreement' | translate }}</a> }
