@@ -21,7 +21,7 @@ import { TranslateModule } from '@ngx-translate/core';
   template: `
     @if (ready) {
       <section class="au-stats" [attr.aria-label]="'aksp.stats.label' | translate">
-        <a class="au-stat" routerLink="/search">
+        <a class="au-stat" routerLink="/browse/title">
           <strong>{{ shown.records | number }}+</strong><span>{{ 'aksp.stats.records' | translate }}</span>
         </a>
         <a class="au-stat" routerLink="/browse/author">
@@ -105,16 +105,16 @@ export class StatsComponent implements OnInit {
   private async load(): Promise<void> {
     const api = 'server/api/';
     const get = (p: string) => fetch(api + p).then(r => r.json());
-    const year = (d: any) => String(d?._embedded?.searchResult?._embedded?.objects?.[0]?._embedded?.indexableObject?.metadata?.['dc.date.issued']?.[0]?.value || '').slice(0, 4);
+    const year = (d: any) => String(d?._embedded?.items?.[0]?.metadata?.['dc.date.issued']?.[0]?.value || '').slice(0, 4);
     try {
       const [items, authors, colls, asc, desc] = await Promise.all([
-        get('discover/search/objects?dsoType=ITEM&size=1'),
+        get('discover/browses/title/items?size=1'),
         get('discover/browses/author/entries?size=1'),
         get('core/collections?size=1'),
-        get('discover/search/objects?dsoType=ITEM&size=1&sort=dc.date.issued,ASC'),
-        get('discover/search/objects?dsoType=ITEM&size=1&sort=dc.date.issued,DESC'),
+        get('discover/browses/dateissued/items?size=1&sort=default,ASC'),
+        get('discover/browses/dateissued/items?size=1&sort=default,DESC'),
       ]);
-      this.records = items?._embedded?.searchResult?.page?.totalElements || 0;
+      this.records = items?.page?.totalElements || 0;
       this.authors = authors?.page?.totalElements || 0;
       this.collections = colls?.page?.totalElements || 0;
       this.first = year(asc);

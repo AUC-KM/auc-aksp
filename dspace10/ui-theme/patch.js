@@ -23,18 +23,6 @@ edit('src/app/app-routes.ts', [
   `        path: 'statistics',
         redirectTo: '/home',
         pathMatch: 'prefix',`],
-  // "By Subject" opens the subject guide (themes that open to their subjects) instead of one long flat list
-  [`      {
-        path: 'browse',
-        loadChildren:`,
-  `      {
-        path: 'browse/subject',
-        redirectTo: '/info/subjects',
-        pathMatch: 'full',
-      },
-      {
-        path: 'browse',
-        loadChildren:`],
 ]);
 // Alphabetical browse (member state, author, title, type): an A to Z bar above the "first few letters" box
 edit('src/app/shared/starts-with/text/starts-with-text.component.html', [
@@ -184,6 +172,41 @@ edit('src/app/browse-by/browse-by-guard.ts', [
   ["  map,\n  switchMap,\n}", "  map,\n  switchMap,\n  take,\n}"],
   ['  const metadataTranslated = translate.instant(`browse.metadata.${id}`);\n  return browseDefinition$.pipe(\n    switchMap((browseDefinition: BrowseDefinition | undefined) => {',
     '  return forkJoin([browseDefinition$, translate.get(`browse.metadata.${id}`).pipe(take(1))]).pipe(\n    switchMap(([browseDefinition, metadataTranslated]: [BrowseDefinition | undefined, string]) => {'],
+  // "By Subject" opens the subject guide (themes that open to their subjects) instead of one long flat list. One subject's own list opens as usual.
+  ['  RouterStateSnapshot,\n}', '  RouterStateSnapshot,\n  UrlTree,\n}'],
+  ['): Observable<boolean> => {', '): Observable<boolean | UrlTree> => {'],
+  ['  const value = route.queryParams.value;\n', "  const value = route.queryParams.value;\n  if (id === 'subject' && !scope && !value) {\n    return of(router.parseUrl('/info/subjects'));\n  }\n"],
+]);
+// One subject's list: its name in the reader's language
+edit('src/app/browse-by/browse-by-metadata/browse-by-metadata.component.html', [
+  ["value: (value)? '&quot;' + value + '&quot;': ''", "value: (value)? '&quot;' + (browseId === 'subject' ? (('aksp.subject.' + value) | translate: {default: value}) : value) + '&quot;': ''"],
+]);
+// By issue date: newest first
+edit('src/app/browse-by/browse-by-date/browse-by-date.component.ts', [
+  ['      this.browseService.getConfiguredSortDirection(this.browseId, SortDirection.ASC).pipe(', '      of(SortDirection.DESC).pipe('],
+]);
+// Collections list: read all communities and keep the top ones. DSpace asks for them at an address with "/search", which Cloudflare blocks.
+edit('src/app/community-list-page/community-list-service.ts', [
+  ['    return this.communityDataService.findTop({\n      currentPage: options.currentPage,\n      elementsPerPage: this.pageSize,',
+    '    return this.communityDataService.findAll({\n      currentPage: options.currentPage,\n      elementsPerPage: 100,'],
+  ["    },\n    followLink('subcommunities', { findListOptions: this.configOnePage }),\n    followLink('collections', { findListOptions: this.configOnePage }))\n      .pipe(\n        getFirstSucceededRemoteData(),\n        map((results) => results.payload),",
+    `    }, true, true,
+    followLink('parentCommunity'),
+    followLink('subcommunities', { findListOptions: this.configOnePage }),
+    followLink('collections', { findListOptions: this.configOnePage }))
+      .pipe(
+        getFirstSucceededRemoteData(),
+        switchMap((results) => observableCombineLatest(results.payload.page.map((c: Community) => c.parentCommunity.pipe(
+          getFirstCompletedRemoteData(),
+          map((parent) => hasValue(parent.payload) ? null : c),
+        ))).pipe(
+          map((tops) => buildPaginatedList(results.payload.pageInfo, tops.filter((c) => hasValue(c)))),
+        )),`],
+]);
+// Search pages: when Cloudflare asks "are you human?" for a background request, reload the page so the reader sees the question and can answer it
+edit('src/app/app.config.ts', [
+  ["import { AuthInterceptor }", "import { HumanCheckInterceptor } from './aksp/human-check.interceptor';\nimport { AuthInterceptor }"],
+  ['    {\n      provide: HashedFileMapping,', '    {\n      provide: HTTP_INTERCEPTORS,\n      useClass: HumanCheckInterceptor,\n      multi: true,\n    },\n    {\n      provide: HashedFileMapping,'],
 ]);
 // Search, browse and collection lists are made in the browser. Until they are ready: "AKSP" in the tab and a moving circle, not a white page.
 edit('src/index.html', [
@@ -223,9 +246,9 @@ edit('src/app/core/locale/locale.service.ts', [
   if (t.split(a).length !== 3) throw new Error(`${f}: expected 2 of: ${a}`);
   fs.writeFileSync(f, t.split(a).join(`${a}\n      this.document.documentElement.dir = lang.startsWith('ar') ? 'rtl' : 'ltr';`));
 }
-// Record page: subjects show in the reader's language (the record stores the English name; see texts-subjects.js)
+// Record page: subjects show in the reader's language (the record stores the English name; see texts-subjects.js) and open the subject's list
 edit('src/app/item-page/field-components/metadata-values/metadata-values.component.html', [
-  ['[queryParams]="getSearchQueryParams(value)">\n    {{ value }}', '[queryParams]="getSearchQueryParams(value)">\n    {{ (\'aksp.subject.\' + value) | translate: {default: value} }}'],
+  ['[routerLink]="[\'/search\']"\n     [queryParams]="getSearchQueryParams(value)">\n    {{ value }}', '[routerLink]="[\'/browse\', searchFilter]"\n     [queryParams]="{ value: value }">\n    {{ (\'aksp.subject.\' + value) | translate: {default: value} }}'],
 ]);
 // Search box: after a topic tile, show the topic's name, not the long query behind it. Unchanged, it searches the same topic again.
 edit('src/app/shared/search-form/search-form.component.html', [

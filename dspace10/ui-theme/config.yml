@@ -51,3 +51,9 @@ themes:
 # Browse pages: 40 per page (names show in columns)
 browseBy:
   pageSize: 40
+
+# First tab of a partner's page and of a community. DSpace's own choice is the search tab, which Cloudflare blocks for visitors.
+collection:
+  defaultBrowseTab: browse_dateissued
+community:
+  defaultBrowseTab: comcols

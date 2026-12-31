@@ -2,10 +2,10 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 
-import { TOPIC_QUERIES } from '../../../../../app/aksp/topics';
+import { TOPICS } from '../../../../../app/aksp/topics';
 
 /**
- * Topics as tiles: the seven Agenda 2063 aspirations, then seven more. Each tile searches the AKSP subjects that belong to it.
+ * Topics as tiles: the seven Agenda 2063 aspirations, then seven more. Each tile opens the AKSP subjects that belong to it.
  * Prototype: once records carry their own Agenda 2063 field, the tiles should filter on that field instead.
  */
 // Icon (Font Awesome, already part of DSpace) and square colour for each aspiration; white icons pass contrast on all
@@ -34,7 +34,7 @@ const ICONS: string[][] = [
       <ul class="au-themes__row">
         @for (tile of tiles; track tile.n) {
           <li>
-            <a class="au-theme" routerLink="/search" [queryParams]="{ query: tile.query }"
+            <a class="au-theme" routerLink="/info/subjects" [queryParams]="{ topic: tile.n }"
                [title]="('aksp.asp.' + tile.n + '.text') | translate">
               <span class="au-theme__icon" [style.background]="tile.color" aria-hidden="true">
                 <i class="fas" [class]="'fas ' + tile.icon"></i>
@@ -70,10 +70,9 @@ const ICONS: string[][] = [
   imports: [RouterLink, TranslateModule],
 })
 export class ThemesComponent {
-  tiles = TOPIC_QUERIES.map((query, i) => ({
+  tiles = TOPICS.map((_, i) => ({
     n: i + 1,
     icon: ICONS[i][0],
     color: ICONS[i][1],
-    query,
   }));
 }
