@@ -1,6 +1,8 @@
 <footer class="au-footer">
   <div class="au-footer__brand">
-    <img src="assets/dspace/images/au-logo-full.png" [alt]="'aksp.footer.au' | translate">
+    <a routerLink="/home" [attr.aria-label]="('aksp.footer.au' | translate) + ', ' + ('home.title' | translate)">
+      <img src="assets/dspace/images/au-logo-full.png" [alt]="'aksp.footer.au' | translate">
+    </a>
     <p>{{ 'aksp.footer.motto' | translate }}</p>
   </div>
   <div class="au-footer__columns">

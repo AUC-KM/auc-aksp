@@ -132,6 +132,39 @@ edit('src/app/shared/lang-switch/lang-switch.component.html', [
   ['<i class="fas fa-globe-asia fa-lg fa-fw"></i>',
     '<i class="fas fa-language fa-fw" aria-hidden="true"></i><span class="aksp-lang-name">{{ currentLangLabel() }}</span>'],
 ]);
+// Partner tiles and other /handle/ links: open the page inside the site. DSpace reloads the whole site for them.
+// A handle address opened from outside (first page of a visit) still gets DSpace's own redirect from the server.
+edit('src/app/core/data/dso-redirect.service.ts', [
+  ['  findByIdAndIDType(id: string, identifierType = IdentifierType.UUID): Observable<RemoteData<DSpaceObject>> {',
+    '  findByIdAndIDType(id: string, identifierType = IdentifierType.UUID, redirect = true): Observable<RemoteData<DSpaceObject>> {'],
+  ['        if (response.hasSucceeded) {', '        if (redirect && response.hasSucceeded) {'],
+]);
+edit('src/app/lookup-by-id/lookup-guard.ts', [
+  ["import { inject } from '@angular/core';", "import { isPlatformBrowser } from '@angular/common';\nimport {\n  inject,\n  PLATFORM_ID,\n} from '@angular/core';"],
+  ['  CanActivateFn,\n', '  CanActivateFn,\n  Router,\n'],
+  ['  RouterStateSnapshot,\n}', '  RouterStateSnapshot,\n  UrlTree,\n}'],
+  ["import { DSpaceObject }", "import { getDSORoute } from '@dspace/core/router/utils/dso-route.utils';\nimport { DSpaceObject }"],
+  ['  dsoService: DsoRedirectService = inject(DsoRedirectService),\n): Observable<boolean> => {',
+    '  dsoService: DsoRedirectService = inject(DsoRedirectService),\n  router: Router = inject(Router),\n  inBrowser: boolean = isPlatformBrowser(inject(PLATFORM_ID)),\n): Observable<boolean | UrlTree> => {'],
+  ['  return dsoService.findByIdAndIDType(params.id, params.type).pipe(\n    map((response: RemoteData<DSpaceObject>) => response.hasFailed),',
+    `  return dsoService.findByIdAndIDType(params.id, params.type, !inBrowser).pipe(
+    map((response: RemoteData<DSpaceObject>) => {
+      const page = inBrowser && response.hasSucceeded && response.payload?.uuid ? getDSORoute(response.payload) : null;
+      return page ? router.parseUrl(page) : response.hasFailed;
+    }),`],
+]);
+// Back button: from a collection or community, one step back leaves it. DSpace adds the page twice, so the first Back does nothing.
+edit('src/app/shared/comcol/comcol-page-browse-by/comcol-page-browse-by.component.ts', [
+  ['            this.currentOption$.next(option[0]);\n            void this.router.navigate([option.routerLink], { queryParams: option.params });',
+    '            this.currentOption$.next(option[0]);\n            void this.router.navigate([option.routerLink], { queryParams: option.params, replaceUrl: true });'],
+]);
+// Ready-made pages (config.yml, cache): one copy per language. DSpace keeps one per address, so a French reader could get the English page.
+edit('server.ts', [
+  ['  return req.url;\n', `  const lang = req.cookies?.dsLanguage;
+  const known = environment.languages.some((l) => l.active && l.code === lang);
+  return req.url + '\\n' + (known ? lang : environment.fallbackLanguage);
+`],
+]);
 // First visit: English, whatever the browser's language. A language the reader picks is kept in a cookie, as before.
 edit('src/app/core/locale/locale.service.ts', [
   [`      // Attempt to get the browser language from the user

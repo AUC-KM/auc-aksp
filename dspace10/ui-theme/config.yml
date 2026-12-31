@@ -17,6 +17,15 @@ languages:
   - code: ar
     label: العربية
     active: true
+# Ready-made pages for visitors, kept in the memory of each page process. After 5 minutes a page is made again:
+# the next visitor still gets the kept copy at once, the one after that the new page. Signed-in users never get a kept page.
+# One copy per language: see server.ts in patch.js.
+cache:
+  serverSide:
+    anonymousCache:
+      max: 100
+      timeToLive: 300000
+      allowStale: true
 homePage:
   recentSubmissions:
     pageSize: 10
