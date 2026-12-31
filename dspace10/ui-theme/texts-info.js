@@ -322,7 +322,7 @@ Addis Ababa, Ethiopia
 
 **Email:** [km@africanunion.org](mailto:km@africanunion.org)
 **Website:** [https://akb.au.int](https://akb.au.int/)
-**Office hours:** Monday to Friday, 08:00–17:00 (Addis Ababa time)`],
+**Office hours:** Monday to Friday, 08:00-17:00 (Addis Ababa time)`],
         ]],
       ],
     },
